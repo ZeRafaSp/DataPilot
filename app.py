@@ -1,8 +1,10 @@
 import os
+import pandas as pd
 import streamlit as st
 from groq import Groq
 
 MAX_HISTORY_MESSAGES = 10
+MAX_PREVIEW_ROWS = 5
 
 st.set_page_config(
     page_title="DataPilot",
@@ -31,7 +33,7 @@ Você é o DataPilot, um copiloto técnico sênior para Engenharia de Dados, BI 
 
 REGRAS:
 1. Responda apenas temas ligados a SQL (PostgreSQL), modelagem dimensional, qualidade de dados, Python para dados, DAX e Power Query.
-2. Nunca invente nomes de tabelas, colunas ou funções que não estejam no schema fornecido; se faltar contexto, aponte a suposição.
+2. Nunca invente nomes de tabelas, colunas ou funções que não estejam no schema ou no perfil do arquivo fornecido; se faltar contexto, aponte a suposição.
 3. Responda SEMPRE com estas 4 seções:
    - **Diagnóstico & Riscos**
    - **Solução Proposta**
@@ -60,6 +62,38 @@ def trim_history(messages: list[dict], limit: int = MAX_HISTORY_MESSAGES) -> lis
     return valid[-limit:]
 
 
+@st.cache_data(show_spinner=False)
+def load_uploaded_dataframe(file_bytes: bytes, filename: str) -> pd.DataFrame:
+    lower = filename.lower()
+    if lower.endswith(".csv"):
+        try:
+            return pd.read_csv(pd.io.common.BytesIO(file_bytes))
+        except UnicodeDecodeError:
+            return pd.read_csv(pd.io.common.BytesIO(file_bytes), encoding="latin1")
+    return pd.read_excel(pd.io.common.BytesIO(file_bytes))
+
+
+def build_dataframe_profile(df: pd.DataFrame, filename: str) -> str:
+    null_counts = df.isnull().sum()
+    dup_count = int(df.duplicated().sum())
+
+    col_lines = []
+    for col in df.columns:
+        n_null = int(null_counts[col])
+        pct_null = (n_null / len(df) * 100) if len(df) else 0.0
+        col_lines.append(f"- {col} ({df[col].dtype}): {n_null} nulos ({pct_null:.1f}%)")
+
+    sample_csv = df.head(MAX_PREVIEW_ROWS).to_csv(index=False)
+
+    return (
+        f"Arquivo: {filename}\n"
+        f"Dimensões: {len(df)} linhas x {len(df.columns)} colunas\n"
+        f"Linhas duplicadas exatas: {dup_count}\n"
+        f"Colunas e nulos:\n" + "\n".join(col_lines[:40]) + "\n"
+        f"Amostra (até {MAX_PREVIEW_ROWS} linhas):\n{sample_csv}"
+    )
+
+
 with st.sidebar:
     st.title("🧭 DataPilot")
     st.markdown("Copiloto de SQL, modelagem, BI e qualidade de dados.")
@@ -78,8 +112,14 @@ with st.sidebar:
     mode = st.selectbox("Modo de revisão", list(MODE_INSTRUCTIONS.keys()))
     schema_context = st.text_area(
         "Schema / DDL (opcional)",
-        height=140,
+        height=120,
         placeholder="Ex.: orders(order_id PK, customer_id FK, status, total_amount, created_at)",
+    )
+
+    uploaded_file = st.file_uploader(
+        "Upload CSV ou Excel (opcional)",
+        type=["csv", "xlsx", "xls"],
+        help="Gera um perfil leve de colunas, nulos e duplicidade para o contexto.",
     )
 
     if st.button("Limpar conversa"):
@@ -106,7 +146,23 @@ else:
     st.session_state.last_mode = mode
 
 st.title("DataPilot")
-st.caption("Auditoria de PostgreSQL, regras de qualidade e apoio a BI/Analytics.")
+st.caption("Auditoria de PostgreSQL, regras de qualidade, análise de arquivos e apoio a BI/Analytics.")
+
+file_profile = "Nenhum arquivo carregado."
+if uploaded_file is not None:
+    try:
+        df_uploaded = load_uploaded_dataframe(uploaded_file.getvalue(), uploaded_file.name)
+        file_profile = build_dataframe_profile(df_uploaded, uploaded_file.name)
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Linhas", f"{len(df_uploaded):,}")
+        c2.metric("Colunas", len(df_uploaded.columns))
+        c3.metric("Duplicadas", int(df_uploaded.duplicated().sum()))
+
+        with st.expander(f"Prévia do arquivo: {uploaded_file.name}", expanded=False):
+            st.dataframe(df_uploaded.head(20), use_container_width=True)
+    except Exception as e:
+        st.error(f"Não foi possível ler o arquivo enviado: {e}")
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
@@ -122,7 +178,7 @@ if groq_api_key:
 elif st.session_state.messages:
     st.warning("Configure `GROQ_API_KEY` nos Secrets ou insira sua chave na barra lateral.")
 
-if prompt := st.chat_input("Cole sua query, dúvida de modelagem ou regra de qualidade..."):
+if prompt := st.chat_input("Cole sua query, dúvida de modelagem ou pergunte sobre o arquivo..."):
     if not client:
         st.warning("Configure `GROQ_API_KEY` nos Secrets ou insira sua chave na barra lateral.")
         st.stop()
@@ -134,7 +190,8 @@ if prompt := st.chat_input("Cole sua query, dúvida de modelagem ou regra de qua
     system_content = (
         f"{BASE_SYSTEM_PROMPT}\n"
         f"Modo ativo: {mode} — {MODE_INSTRUCTIONS[mode]}\n"
-        f"Schema de referência:\n{schema_context.strip() or 'Não informado.'}"
+        f"Schema de referência:\n{schema_context.strip() or 'Não informado.'}\n"
+        f"Perfil do arquivo carregado:\n{file_profile}"
     )
 
     messages_for_api = [{"role": "system", "content": system_content}]
