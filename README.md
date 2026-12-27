@@ -12,9 +12,9 @@ URL pública: https://datapilot-ia.streamlit.app
 
 * **Modos especializados de revisão:** alterna instruções do sistema entre *Auditar SQL (PostgreSQL)*, *Regras de Qualidade (Python/SQL)* e *Revisar DAX / Power Query*, com aviso de troca de modo para evitar mistura de contexto.
 * **Contexto de schema/DDL:** campo opcional para informar tabelas, chaves e relacionamentos antes da auditoria.
-* **Upload e profiling com Pandas:** leitura de `.csv`, `.xlsx` e `.xls` com cache (`@st.cache_data`), métricas de linhas/colunas/duplicadas, prévia interativa e seleção de linha do cabeçalho (`header_row`) para planilhas com banner inicial (como `Prospeccao_Comercial_Industrias_Quimicas_SP.xlsx`)[cite: 2, 3].
+* **Upload e profiling com Pandas:** leitura de `.csv`, `.xlsx` e `.xls` com cache (`@st.cache_data`), métricas de linhas/colunas/duplicadas, prévia interativa e seleção de linha do cabeçalho (`header_row`) para planilhas com banner inicial (como `Prospeccao_Comercial_Industrias_Quimicas_SP.xlsx`).
 * **Controle de contexto e anti-alucinação:** janela deslizante de mensagens (`MAX_HISTORY_MESSAGES = 10`), `max_tokens = 4096`, estrutura fixa em 4 seções (*Diagnóstico & Riscos*, *Solução Proposta*, *Validação de Qualidade* e *Referência Oficial*) e instrução para não inventar URLs.
-* **Credenciais em camadas:** prioridade para `st.secrets["GROQ_API_KEY"]` e `os.getenv("GROQ_API_KEY")`, com fallback por campo de senha na barra lateral[cite: 2, 3].
+* **Credenciais em camadas:** prioridade para `st.secrets["GROQ_API_KEY"]` e `os.getenv("GROQ_API_KEY")`, com fallback por campo de senha na barra lateral.
 * **Ações rápidas na sidebar:** botões *Limpar conversa* e *Baixar (.md)* lado a lado para exportar o diagnóstico completo.
 
 ## 🖼️ Demonstração
