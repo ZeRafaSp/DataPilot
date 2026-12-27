@@ -164,26 +164,9 @@ with st.sidebar:
         value=True,
     )
 
-    if st.button("Limpar conversa"):
-        st.session_state.messages = []
-        st.session_state.last_mode = mode
-        st.rerun()
+    sidebar_actions = st.empty()
 
-if st.session_state.get("messages"):
-    with st.sidebar:
-        current_file = uploaded_file.name if uploaded_file is not None else None
-        md_content = export_conversation_md(
-            st.session_state.messages,
-            mode,
-            current_file,
-        )
-        st.download_button(
-            label="📥 Baixar diagnóstico (.md)",
-            data=md_content,
-            file_name="datapilot_diagnostico.md",
-            mime="text/markdown",
-            use_container_width=True,
-        )
+ 
 
     st.markdown("---")
     st.caption(f"Janela de contexto ativa: últimas {MAX_HISTORY_MESSAGES} mensagens.")
@@ -276,3 +259,28 @@ if prompt := st.chat_input("Cole sua query, dúvida de modelagem ou pergunte sob
             except Exception as e:
                 st.error(f"Erro na chamada à API da Groq: {e}")
 
+if st.session_state.get("messages"):
+  with sidebar_actions.container():
+    col_clear, col_dl = st.columns(2)
+
+    with col_clear:
+        if st.button("Limpar conversa", use_container_width=True):
+            st.session_state.messages = []
+            st.session_state.last_mode = mode
+            st.rerun()
+
+    with col_dl:
+        if st.session_state.get("messages"):
+            current_file = uploaded_file.name if uploaded_file is not None else None
+            md_content = export_conversation_md(
+                st.session_state.messages,
+                mode,
+                current_file,
+            )
+            st.download_button(
+                label="📥 Baixar (.md)",
+                data=md_content,
+                file_name="datapilot_diagnostico.md",
+                mime="text/markdown",
+                use_container_width=True,
+            )
