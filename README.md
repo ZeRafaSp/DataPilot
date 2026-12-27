@@ -2,7 +2,7 @@
 
 Copiloto técnico em **Streamlit + Groq** voltado para **Engenharia de Dados, BI e Analytics**, com foco em auditoria de SQL (PostgreSQL), regras de qualidade de dados, revisão de DAX/Power Query e inspeção de arquivos CSV/Excel via Pandas[cite: 1, 2, 3].
 
-URL pública: https://datapilot-ia.streamlit.app[cite: 2, 3].
+URL pública: https://datapilot-ia.streamlit.app [cite: 2, 3].
 
 [![Streamlit App](https://img.shields.io/badge/Streamlit-datapilot--ia-FF4B4B?logo=streamlit&logoColor=white)](https://datapilot-ia.streamlit.app)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
