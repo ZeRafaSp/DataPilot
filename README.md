@@ -33,6 +33,7 @@ DataPilot/
 ├── app.py
 ├── requirements.txt
 └── README.md
+```
 
 ---
 
@@ -44,7 +45,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m streamlit run app.py
-
+```
 
 ---
 
