@@ -147,7 +147,7 @@ if prompt := st.chat_input("Cole sua query, dúvida de modelagem ou regra de qua
                     messages=messages_for_api,
                     model="openai/gpt-oss-20b",
                     temperature=0.25,
-                    max_tokens=2048,
+                    max_tokens=4096,
                 )
                 resposta = chat_completion.choices[0].message.content
                 st.markdown(resposta)
