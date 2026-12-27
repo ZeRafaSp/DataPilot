@@ -61,6 +61,21 @@ def trim_history(messages: list[dict], limit: int = MAX_HISTORY_MESSAGES) -> lis
     ]
     return valid[-limit:]
 
+def export_conversation_md(messages: list[dict], mode: str, filename: str | None = None) -> str:
+    header = [
+        "# Relatório DataPilot",
+        f"- **Modo:** {mode}",
+        f"- **Arquivo analisado:** {filename or 'Nenhum'}",
+        "",
+        "---",
+        "",
+    ]
+    body = []
+    for msg in messages:
+        role_label = "Usuário" if msg.get("role") == "user" else "DataPilot"
+        body.append(f"## {role_label}\n\n{msg.get('content', '')}\n")
+    return "\n".join(header + body)
+
 
 @st.cache_data(show_spinner=False)
 def load_uploaded_dataframe(
@@ -158,6 +173,7 @@ with st.sidebar:
     st.caption(f"Janela de contexto ativa: últimas {MAX_HISTORY_MESSAGES} mensagens.")
     st.caption("Revise queries e regras em homologação antes de publicar.")
 
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
@@ -243,3 +259,19 @@ if prompt := st.chat_input("Cole sua query, dúvida de modelagem ou pergunte sob
                 st.session_state.messages.append({"role": "assistant", "content": resposta})
             except Exception as e:
                 st.error(f"Erro na chamada à API da Groq: {e}")
+
+if st.session_state.get("messages"):
+    with st.sidebar:
+        current_file = uploaded_file.name if uploaded_file is not None else None
+        md_content = export_conversation_md(
+            st.session_state.messages,
+            mode,
+            current_file,
+        )
+        st.download_button(
+            label="📥 Baixar diagnóstico (.md)",
+            data=md_content,
+            file_name="datapilot_diagnostico.md",
+            mime="text/markdown",
+            use_container_width=True,
+        )
