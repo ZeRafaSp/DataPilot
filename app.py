@@ -63,14 +63,28 @@ def trim_history(messages: list[dict], limit: int = MAX_HISTORY_MESSAGES) -> lis
 
 
 @st.cache_data(show_spinner=False)
-def load_uploaded_dataframe(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def load_uploaded_dataframe(
+    file_bytes: bytes,
+    filename: str,
+    header_row: int = 0,
+    drop_empty_rows: bool = True,
+) -> pd.DataFrame:
     lower = filename.lower()
+    buffer = pd.io.common.BytesIO(file_bytes)
+
     if lower.endswith(".csv"):
         try:
-            return pd.read_csv(pd.io.common.BytesIO(file_bytes))
+            df = pd.read_csv(buffer, header=header_row)
         except UnicodeDecodeError:
-            return pd.read_csv(pd.io.common.BytesIO(file_bytes), encoding="latin1")
-    return pd.read_excel(pd.io.common.BytesIO(file_bytes))
+            buffer.seek(0)
+            df = pd.read_csv(buffer, header=header_row, encoding="latin1")
+    else:
+        df = pd.read_excel(buffer, header=header_row)
+
+    if drop_empty_rows:
+        df = df.dropna(how="all").reset_index(drop=True)
+
+    return df
 
 
 def build_dataframe_profile(df: pd.DataFrame, filename: str) -> str:
@@ -122,6 +136,19 @@ with st.sidebar:
         help="Gera um perfil leve de colunas, nulos e duplicidade para o contexto.",
     )
 
+    header_row = st.number_input(
+        "Linha do cabeçalho (0 = 1ª linha)",
+        min_value=0,
+        max_value=20,
+        value=0,
+        step=1,
+        help="Para planilhas com título/banner antes das colunas (ex.: Prospeccao_Comercial_Industrias_Quimicas_SP.xlsx), use 3.",
+    )
+    drop_empty_rows = st.checkbox(
+        "Remover linhas totalmente vazias",
+        value=True,
+    )
+
     if st.button("Limpar conversa"):
         st.session_state.messages = []
         st.session_state.last_mode = mode
@@ -151,7 +178,12 @@ st.caption("Auditoria de PostgreSQL, regras de qualidade, análise de arquivos e
 file_profile = "Nenhum arquivo carregado."
 if uploaded_file is not None:
     try:
-        df_uploaded = load_uploaded_dataframe(uploaded_file.getvalue(), uploaded_file.name)
+        df_uploaded = load_uploaded_dataframe(
+            file_bytes=uploaded_file.getvalue(),
+            filename=uploaded_file.name,
+            header_row=header_row,
+            drop_empty_rows=drop_empty_rows
+        )
         file_profile = build_dataframe_profile(df_uploaded, uploaded_file.name)
 
         c1, c2, c3 = st.columns(3)
